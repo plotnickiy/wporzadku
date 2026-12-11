@@ -374,3 +374,24 @@ AddOutputFilterByType DEFLATE text/html text/css application/javascript image/sv
 </IfModule>
 `);
 console.log('Built', pages.length, 'pages → dist/');
+
+/* ============ LOCAL (offline) VARIANT: dist-local/ — open index.html by double click ============ */
+{
+  const L = 'dist-local';
+  fs.rmSync(L, { recursive: true, force: true });
+  fs.cpSync(OUT, L, { recursive: true });
+  for (const p of pages) {
+    const depth = p.path === '/' ? 0 : p.path.split('/').filter(Boolean).length;
+    const pre = depth ? '../'.repeat(depth) : './';
+    const f = path.join(L, p.path === '/' ? '' : p.path, 'index.html');
+    let h = fs.readFileSync(f, 'utf8');
+    h = h.replace(/(href|src)="\/([^"#]*)(#[^"]*)?"/g, (m, a, u, hash = '') => {
+      if (a === 'href' && /\.(svg|ico)$/.test(u)) return `${a}="${pre}${u}"`;
+      if (/\.\w+$/.test(u)) return `${a}="${pre}${u}${hash}"`;
+      return `${a}="${pre}${u ? u.replace(/\/?$/, '/') : ''}index.html${hash}"`;
+    });
+    fs.writeFileSync(f, h);
+  }
+  fs.rmSync(path.join(L, '.htaccess'), { force: true });
+  console.log('Built local variant → dist-local/ (open dist-local/index.html)');
+}
